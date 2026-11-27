@@ -2,10 +2,26 @@
 import { useState, type FormEvent } from "react";
 import { login } from "./auth-client";
 
+const OAUTH_ERROR_MESSAGES: Record<string, string> = {
+  "/errors/oauth-state-mismatch": "Сесія входу недійсна. Спробуйте ще раз.",
+  "/errors/oauth-email-not-verified": "Google-акаунт не підтверджує пошту.",
+  "/errors/account-exists-with-password":
+    "Ця пошта вже зареєстрована з паролем.",
+  "/errors/google-not-configured":
+    "Вхід через Google не налаштовано на сервері.",
+  "/errors/oauth-callback-failed":
+    "Не вдалося входити через Google. Спробуйте ще раз.",
+};
+
+function readOauthError(): string | null {
+  const code = new URLSearchParams(window.location.search).get("oauthError");
+  return code ? (OAUTH_ERROR_MESSAGES[code] ?? code) : null;
+}
+
 export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(readOauthError());
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -62,6 +78,13 @@ export function LoginPage() {
           {loading ? "Входимо..." : "Увійти"}
         </button>
       </form>
+
+      {/* Вхід через Google — перехід браузера на accounts.google.com (потім на /me). */}
+      <p className="login-form__social">
+        <a href="/api/auth/google" className="button-link">
+          Увійти через Google
+        </a>
+      </p>
 
       <p>
         <a href="/">Повернутися до каталогу подій</a>

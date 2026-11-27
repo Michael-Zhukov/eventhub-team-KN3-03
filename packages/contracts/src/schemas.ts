@@ -34,3 +34,15 @@ export const loginRequest = z.object({
 });
 
 export type LoginRequest = z.infer<typeof loginRequest>;
+
+export const createEventRequest = z.object({
+  title: z.string().trim().min(1).max(200),
+  description: z.string().trim().max(2000).optional(),
+  startsAt: z.string().datetime(),
+  venueId: uuidLike,
+  minPriceAmount: z.number().int().min(0),
+  currency: z.literal("UAH").optional(),
+  availableSeats: z.number().int().min(0),
+});
+
+export type CreateEventRequest = z.infer<typeof createEventRequest>;

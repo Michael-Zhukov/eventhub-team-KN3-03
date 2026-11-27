@@ -1,11 +1,20 @@
+import { randomUUID } from "node:crypto";
+
 import { Inject, Injectable, OnModuleInit } from "@nestjs/common";
 import { ModuleRef } from "@nestjs/core";
-import type { Event, EventPage, ListEventsQuery } from "@eventhub/contracts";
+import type { CreateEventRequest, Event, EventPage, ListEventsQuery } from "@eventhub/contracts";
 
 import { EventNotFound } from "../common/problem/domain-errors";
 import { PrismaService } from "../prisma.service";
+import { Role, type Prisma } from "../../generated/prisma/client";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { EventRepository } from "./event.repository";
+
+/** Те, що сервіс використовує з користувача: власник подій — з токена (sub). */
+type AuthContextUser = {
+  role: Role;
+  sub: string;
+};
 
 @Injectable()
 export class CatalogService implements OnModuleInit {
@@ -21,11 +30,11 @@ export class CatalogService implements OnModuleInit {
     this.prisma = this.moduleRef.get(PrismaService, { strict: false });
   }
 
-  private scopeFor(user: any) {
-    return user.role === "ADMIN" ? {} : { organizerId: user.id };
+  private scopeFor(user: AuthContextUser) {
+    return user.role === "ADMIN" ? {} : { organizerId: user.sub };
   }
 
-  async listOrganizerEvents(user: any): Promise<Event[]> {
+  async listOrganizerEvents(user: AuthContextUser): Promise<Event[]> {
     const scope = this.scopeFor(user);
 
     const rows = await this.prisma.event.findMany({
@@ -39,7 +48,19 @@ export class CatalogService implements OnModuleInit {
       ],
     });
 
-    return rows.map((row) => ({
+    return rows.map((row) => this.mapToPublicEvent(row));
+  }
+
+  private mapToPublicEvent(row: {
+    id: string;
+    title: string;
+    description: string | null;
+    startsAt: Date;
+    venue: { id: string; name: string; city: string };
+    minPriceAmount: number;
+    availableSeats: number;
+  }): Event {
+    return {
       id: row.id,
       title: row.title,
       ...(row.description !== null ? { description: row.description } : {}),
@@ -54,35 +75,49 @@ export class CatalogService implements OnModuleInit {
         currency: "UAH",
       },
       availableSeats: row.availableSeats,
-    }));
+    };
   }
 
-  async updateOrganizerEvent(eventId: string, user: any, data: any): Promise<{ success: boolean }> {
-    const event = await this.repo.byId(eventId);
+  async updateOrganizerEvent(eventId: string, user: AuthContextUser, data: Record<string, unknown>): Promise<{ success: boolean }> {
+    // Перевірка власника прямо у WHERE запиту на оновлення (ADR-006):
+    // чужа подія для бази не існує, тому результат — просто 0 рядків і 404.
+    const isAdmin = user.role === "ADMIN";
+    const { id: _id, venueId: _venueId, organizerId: _organizerId, ...updateData } = data;
 
-    if (!event) {
+    const { count } = await this.prisma.event.updateMany({
+      where: isAdmin
+        ? { id: eventId }
+        : { id: eventId, organizerId: user.sub },
+      data: updateData as Prisma.EventUpdateManyMutationInput,
+    });
+
+    if (count === 0) {
       throw new EventNotFound(eventId);
     }
 
-    if (user.role !== "ADMIN") {
-      const dbEvent = await this.prisma.event.findUnique({
-        where: { id: eventId },
-        select: { organizerId: true },
-      });
+    return { success: true };
+  }
 
-      if (!dbEvent || dbEvent.organizerId !== user.id) {
-        throw new EventNotFound(eventId);
-      }
-    }
+  async createOrganizerEvent(user: AuthContextUser, data: CreateEventRequest): Promise<Event> {
+    // Власник — з токена, не з тіла запиту (ADR-006, п. 6.4).
+    const { venueId, ...eventData } = data;
 
-    const { id: _, venueId: __, organizerId: ___, ...updateData } = data;
-
-    await this.prisma.event.update({
-      where: { id: eventId },
-      data: updateData,
+    const created = await this.prisma.event.create({
+      data: {
+        id: randomUUID(),
+        ...eventData,
+        venue: { connect: { id: venueId } },
+        organizer: { connect: { id: user.sub } },
+      },
     });
 
-    return { success: true };
+    const row = await this.repo.byId(created.id);
+
+    if (!row) {
+      throw new EventNotFound(created.id);
+    }
+
+    return row;
   }
 
   async list(query: ListEventsQuery): Promise<EventPage> {

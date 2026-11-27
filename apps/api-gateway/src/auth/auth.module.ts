@@ -4,6 +4,7 @@ import { JwtModule } from "@nestjs/jwt";
 import { PrismaService } from "../prisma.service";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
+import { GoogleOAuth } from "./google-oauth";
 import { JwtAuthGuard } from "./jwt-auth.guard";
 import { RefreshTokenService } from "./refresh-token.service";
 
@@ -29,6 +30,7 @@ import { RefreshTokenService } from "./refresh-token.service";
     PrismaService,
     AuthService,
     JwtAuthGuard,
+    GoogleOAuth,
     RefreshTokenService,
   ],
 })

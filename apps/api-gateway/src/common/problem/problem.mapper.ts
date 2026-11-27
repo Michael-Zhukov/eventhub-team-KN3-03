@@ -2,8 +2,13 @@ import { HttpException } from "@nestjs/common";
 import type { Problem } from "@eventhub/contracts";
 
 import {
+  AccountExistsWithPassword,
   EventNotFound,
+  GoogleCallbackFailed,
   InvalidCursor,
+  OAuthEmailNotVerified,
+  OAuthNotConfigured,
+  OAuthStateMismatch,
   RequestValidationFailed,
 } from "./domain-errors";
 
@@ -30,6 +35,51 @@ export function toProblem(err: unknown): ProblemBody {
       type: "/errors/not-found",
       title: "Подію не знайдено",
       status: 404,
+      detail: err.message,
+    };
+  }
+
+  if (err instanceof OAuthStateMismatch) {
+    return {
+      type: "/errors/oauth-state-mismatch",
+      title: "Сесія входу недійсна",
+      status: 401,
+      detail: err.message,
+    };
+  }
+
+  if (err instanceof OAuthNotConfigured) {
+    return {
+      type: "/errors/google-not-configured",
+      title: "Вхід через Google не налаштовано",
+      status: 409,
+      detail: err.message,
+    };
+  }
+
+  if (err instanceof OAuthEmailNotVerified) {
+    return {
+      type: "/errors/oauth-email-not-verified",
+      title: "Google-акаунт не підтверджує пошту",
+      status: 400,
+      detail: err.message,
+    };
+  }
+
+  if (err instanceof AccountExistsWithPassword) {
+    return {
+      type: "/errors/account-exists-with-password",
+      title: "Пошту вже зареєстровано з паролем",
+      status: 409,
+      detail: err.message,
+    };
+  }
+
+  if (err instanceof GoogleCallbackFailed) {
+    return {
+      type: "/errors/oauth-callback-failed",
+      title: "Не вдалося входити через Google",
+      status: 400,
       detail: err.message,
     };
   }

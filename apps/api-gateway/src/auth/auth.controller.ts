@@ -8,6 +8,7 @@ import {
   HttpStatus,
   Inject,
   Post,
+  Query,
   Req,
   Res,
   UnauthorizedException,
@@ -17,7 +18,15 @@ import { JwtService } from "@nestjs/jwt";
 
 import { AuthService } from "./auth.service";
 import { LoginRequestDto, RegisterRequestDto } from "./auth.dto";
+import {
+  DomainError,
+  GoogleCallbackFailed,
+  OAuthStateMismatch,
+  oauthErrorCode,
+} from "../common/problem/domain-errors";
 import { JwtAuthGuard } from "./jwt-auth.guard";
+import { generateFlowState } from "./google-oauth";
+import { setOAuthFlowCookie, readOAuthFlow, clearOAuthFlowCookie } from "./oauth-flow-cookie";
 import { RefreshTokenService } from "./refresh-token.service";
 import {
   REFRESH_COOKIE_NAME,
@@ -45,6 +54,12 @@ type CookieResponse = {
 type AuthRequest = {
   headers: { authorization?: string };
   cookies?: Record<string, string>;
+};
+
+type OAuthCallbackResponse = {
+  cookie: (name: string, value: string, options: Record<string, unknown>) => void;
+  clearCookie: (name: string, options: { path: string }) => void;
+  redirect: (url: string) => void;
 };
 
 @Controller("auth")
@@ -82,6 +97,57 @@ export class AuthController {
     );
 
     return result;
+  }
+
+  // Вхід через Google: початок потоку (ADR-007) — перенаправлення на
+  // accounts.google.com. Стан потоку (state, nonce, PKCE verifier) лежить
+  // у SameSite=Lax-кукі `oauthFlow`.
+  @Get("google")
+  async startGoogleFlow(@Res() res: OAuthCallbackResponse) {
+    const flow = generateFlowState();
+    const url = await this.auth.startGoogleFlow(flow);
+
+    setOAuthFlowCookie(res, flow);
+    res.redirect(url);
+  }
+
+  // Google повертає сюди з кодом авторизації; обмінюємо код на claims,
+  // валідуємо їх і створюємо власну пару токенів. Помилки — як
+  // перенаправлення з кодом, бо браузер цей URL відкривав.
+  @Get("google/callback")
+  async googleCallback(
+    @Query() query: { code?: string; state?: string; error?: string },
+    @Req() req: AuthRequest,
+    @Res() res: OAuthCallbackResponse,
+  ) {
+    const flow = readOAuthFlow(req);
+    clearOAuthFlowCookie(res);
+
+    try {
+      if (query.error || !flow || !query.code || query.state !== flow.state) {
+        throw new OAuthStateMismatch();
+      }
+
+      const claims = await this.auth.exchangeGoogleCode(query.code, flow.verifier);
+
+      if (claims.nonce !== flow.nonce) {
+        throw new OAuthStateMismatch();
+      }
+
+      const user = await this.auth.loginWithGoogle(claims);
+      const refreshToken = await this.auth.createRefreshToken(user.id);
+
+      res.cookie(REFRESH_COOKIE_NAME, refreshToken, refreshCookieOptions());
+
+      res.redirect("/me");
+    } catch (err) {
+      const error =
+        err instanceof DomainError ? err : new GoogleCallbackFailed();
+
+      res.redirect(
+        `/login?oauthError=${encodeURIComponent(`/errors/${oauthErrorCode(error)}`)}`,
+      );
+    }
   }
 
   @Post("refresh")
