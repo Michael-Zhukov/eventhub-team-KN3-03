@@ -3,6 +3,10 @@ import type { Problem } from "@eventhub/contracts";
 
 import {
   AccountExistsWithPassword,
+  SeatsUnavailable,
+  OrderNotFound,
+  OrderStateConflict,
+  IdempotencyKeyReused,
   EventNotFound,
   GoogleCallbackFailed,
   InvalidCursor,
@@ -18,6 +22,44 @@ export interface ProblemBody extends Problem {
 }
 
 export function toProblem(err: unknown): ProblemBody {
+  if (err instanceof SeatsUnavailable) {
+    return {
+      type: "/errors/seats-unavailable",
+      title: "Місця вже зайняті",
+      status: 409,
+      detail: err.message,
+      seatIds: err.seatIds,
+    };
+  }
+
+  if (err instanceof OrderNotFound) {
+    return {
+      type: "/errors/not-found",
+      title: "Замовлення не знайдено",
+      status: 404,
+      detail: err.message,
+    };
+  }
+
+  if (err instanceof OrderStateConflict) {
+    return {
+      type: "/errors/order-state",
+      title: "Неможливо змінити стан замовлення",
+      status: 409,
+      detail: err.message,
+      current: err.current,
+    };
+  }
+
+  if (err instanceof IdempotencyKeyReused) {
+    return {
+      type: "/errors/idempotency-key-reused",
+      title: "Ключ ідемпотентності вже використано",
+      status: 422,
+      detail: err.message,
+    };
+  }
+
   if (err instanceof RequestValidationFailed) {
     return {
       type: "/errors/invalid-query",

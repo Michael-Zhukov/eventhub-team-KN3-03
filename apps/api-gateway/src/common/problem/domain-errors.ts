@@ -1,3 +1,4 @@
+import type { OrderStatus } from "@eventhub/contracts";
 export abstract class DomainError extends Error {
   constructor(message: string) {
     super(message);
@@ -65,5 +66,31 @@ export interface ValidationIssue {
 export class RequestValidationFailed extends DomainError {
   constructor(readonly issues: ValidationIssue[]) {
     super("Помилка валідації запиту");
+  }
+}
+
+export class SeatsUnavailable extends DomainError {
+  constructor(readonly seatIds: string[]) {
+    super("Хтось випередив вас: ці місця вже зайняті");
+  }
+}
+
+export class OrderNotFound extends DomainError {
+  constructor(readonly orderId: string) {
+    super(`Замовлення ${orderId} не знайдено`);
+  }
+}
+
+export class OrderStateConflict extends DomainError {
+  constructor(
+    readonly current: OrderStatus,
+  ) {
+    super("Замовлення вже не очікує оплати");
+  }
+}
+
+export class IdempotencyKeyReused extends DomainError {
+  constructor() {
+    super("Цей ключ ідемпотентності вже використано з іншим запитом");
   }
 }

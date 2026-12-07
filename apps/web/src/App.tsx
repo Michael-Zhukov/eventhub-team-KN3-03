@@ -1,3 +1,7 @@
+import { EventPage } from "./features/catalog/EventPage";
+import { OrderPage } from "./features/orders/OrderPage";
+import { MyOrdersPage } from "./features/orders/MyOrdersPage";
+import { RequireAuth } from "./features/auth/RequireAuth";
 import { useEffect, useState } from "react";
 import { OrganizerPage } from "./features/organizer/OrganizerPage";
 import { EventEditPage } from "./features/organizer/EventEditPage";
@@ -37,9 +41,7 @@ function OrganizerAccessDenied() {
   return (
     <main className="page">
       <h1>Кабінет організатора</h1>
-      <p role="alert">
-        Цей кабінет доступний організаторам та адміністраторам.
-      </p>
+      <p role="alert">Цей кабінет доступний організаторам та адміністраторам.</p>
       <p>
         <a href="/me">До профілю</a>
       </p>
@@ -51,9 +53,31 @@ export function App() {
   const path = window.location.pathname;
   const user = useAppUser();
 
-  const canOpenOrganizer =
-    user !== null &&
-    (user.role === "ORGANIZER" || user.role === "ADMIN");
+  const canOpenOrganizer = user !== null && (user.role === "ORGANIZER" || user.role === "ADMIN");
+
+  if (path === "/orders") {
+    return (
+      <RequireAuth>
+        <MyOrdersPage />
+      </RequireAuth>
+    );
+  }
+
+  if (path.startsWith("/orders/")) {
+    const orderId = path.slice("/orders/".length);
+
+    return (
+      <RequireAuth>
+        <OrderPage orderId={orderId} />
+      </RequireAuth>
+    );
+  }
+
+  if (path.startsWith("/events/")) {
+    const eventId = path.slice("/events/".length);
+
+    return <EventPage eventId={eventId} />;
+  }
 
   if (path === "/login") {
     return <LoginPage />;
@@ -99,6 +123,8 @@ export function App() {
             </>
           )}
           <a href="/me">Мій профіль</a>
+          {" | "}
+          <a href="/orders">Мої замовлення</a>
         </nav>
       </header>
 

@@ -9,7 +9,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "db:generate": "prisma generate --schema prisma/schema.prisma",
-    "db:reset": "dotenv run -f .env -- prisma migrate reset --force && dotenv run -f .env -- prisma db seed"
+    "db:migrate": "dotenv run -f .env -- prisma migrate dev",
+    "db:reset": "dotenv run -f .env -- prisma migrate reset --force && dotenv run -f .env -- prisma db seed",
+    "race:test": "tsx scripts/race.ts"
   },
   "dependencies": {
     "@eventhub/contracts": "workspace:*",
@@ -18,6 +20,7 @@
     "@nestjs/core": "^11.1.0",
     "@nestjs/jwt": "^12.0.3",
     "@nestjs/platform-express": "^11.1.0",
+    "@nestjs/schedule": "^12.0.4",
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.10.0",
     "argon2": "^0.45.1",

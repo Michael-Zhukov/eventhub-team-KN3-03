@@ -2,7 +2,6 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as argon2 from "argon2";
 
 import { AuthService } from "../src/auth/auth.service";
 

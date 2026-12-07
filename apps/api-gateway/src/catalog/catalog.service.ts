@@ -9,6 +9,8 @@ import { PrismaService } from "../prisma.service";
 import { Role, type Prisma } from "../../generated/prisma/client";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { EventRepository } from "./event.repository";
+import { SeatRepository } from "./seat.repository";
+import type { SeatMap } from "@eventhub/contracts";
 
 /** Те, що сервіс використовує з користувача: власник подій — з токена (sub). */
 type AuthContextUser = {
@@ -23,6 +25,8 @@ export class CatalogService implements OnModuleInit {
   constructor(
     @Inject(EventRepository)
     private readonly repo: EventRepository,
+    @Inject(SeatRepository)
+    private readonly seatRepo: SeatRepository,
     private readonly moduleRef: ModuleRef,
   ) {}
 
@@ -138,6 +142,10 @@ export class CatalogService implements OnModuleInit {
       items,
       nextCursor: hasMore && last ? encodeCursor(last) : null,
     };
+  }
+
+  async seatMap(eventId: string): Promise<SeatMap> {
+    return this.seatRepo.seatMap(eventId);
   }
 
   async getOne(eventId: string): Promise<Event> {

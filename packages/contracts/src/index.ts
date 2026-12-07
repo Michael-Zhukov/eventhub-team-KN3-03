@@ -20,3 +20,12 @@ export type Money = components["schemas"]["Money"];
 export type Problem = components["schemas"]["Problem"];
 
 export * from "./schemas";
+
+// Типи замовлень (тиждень 7)
+
+export type Seat = components["schemas"]["Seat"];
+export type SeatMap = components["schemas"]["SeatMap"];
+export type Order = components["schemas"]["Order"];
+export type OrderItem = components["schemas"]["OrderItem"];
+export type OrderStatus = components["schemas"]["OrderStatus"];
+export type CreateOrderRequest = components["schemas"]["CreateOrderRequest"];

@@ -4,6 +4,7 @@ import { CatalogService } from "./catalog.service";
 import { CatalogController } from "./catalog.controller";
 import { OrganizerController } from "./organizer.controller";
 import { EventRepository } from "./event.repository";
+import { SeatRepository } from "./seat.repository";
 import { PrismaService } from "../prisma.service";
 
 @Module({
@@ -11,7 +12,7 @@ import { PrismaService } from "../prisma.service";
     JwtModule.register({}),
   ],
   controllers: [CatalogController, OrganizerController],
-  providers: [CatalogService, EventRepository, PrismaService],
+  providers: [CatalogService, EventRepository, SeatRepository, PrismaService],
   exports: [CatalogService],
 })
 export class CatalogModule {}

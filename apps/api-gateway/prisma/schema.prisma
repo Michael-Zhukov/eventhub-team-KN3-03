@@ -18,6 +18,8 @@ datasource db {
 }
 
 model Event {
+  orders         Order[]
+  seats          Seat[]
   id             String   @id @db.Uuid
   title          String
   description    String?
@@ -27,7 +29,7 @@ model Event {
   currency       String   @default("UAH") @db.Char(3)
   availableSeats Int
 
-  venue       Venue   @relation(fields: [venueId], references: [id])
+  venue Venue @relation(fields: [venueId], references: [id])
 
   organizerId String? @db.Uuid
   organizer   User?   @relation("OrganizedEvents", fields: [organizerId], references: [id], onDelete: SetNull)
@@ -44,9 +46,10 @@ enum Role {
 }
 
 model User {
+  orders        Order[]
   id            String         @id @default(uuid(7)) @db.Uuid
   email         String         @unique
-  passwordHash  String?        // <-- Сделали опциональным для Google-пользователей
+  passwordHash  String? // <-- Сделали опциональным для Google-пользователей
   role          Role           @default(USER)
   createdAt     DateTime       @default(now())
   refreshTokens RefreshToken[]
@@ -82,4 +85,71 @@ model RefreshToken {
 
   @@index([familyId])
   @@index([userId])
+}
+
+enum SeatStatus {
+  FREE
+  HELD
+  SOLD
+}
+
+model Seat {
+  holdExpiresAt DateTime?  @db.Timestamptz(3)
+  orderItem     OrderItem?
+  id            String     @id @default(uuid(7)) @db.Uuid
+  eventId       String     @db.Uuid
+  rowLabel      String
+  number        Int
+  priceCents    Int
+  status        SeatStatus @default(FREE)
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, rowLabel, number])
+  @@index([eventId, status])
+  @@index([status, holdExpiresAt])
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  CANCELLED
+  EXPIRED
+  REFUNDED
+}
+
+model Order {
+  id      String      @id @default(uuid(7)) @db.Uuid
+  userId  String      @db.Uuid
+  eventId String      @db.Uuid
+  status  OrderStatus @default(PENDING)
+
+  totalCents Int
+  currency   String @default("UAH") @db.Char(3)
+
+  holdExpiresAt DateTime @db.Timestamptz(3)
+
+  idempotencyKey String? @unique
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  items OrderItem[]
+
+  @@index([status, holdExpiresAt])
+  @@index([userId, createdAt])
+}
+
+model OrderItem {
+  id         String @id @default(uuid(7)) @db.Uuid
+  orderId    String @db.Uuid
+  seatId     String @unique @db.Uuid
+  priceCents Int
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  seat  Seat  @relation(fields: [seatId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
 }
