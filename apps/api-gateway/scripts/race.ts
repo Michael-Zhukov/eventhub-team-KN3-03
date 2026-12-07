@@ -102,7 +102,7 @@ async function main() {
 
   const items = Number(sql(
     `SELECT COUNT(*) FROM "OrderItem"
-     WHERE "seatId" = '${seat.id}'`,
+     WHERE "seatId" = '${seat.id}' AND "active" = true`,
   ));
 
   const after = Number(sql(

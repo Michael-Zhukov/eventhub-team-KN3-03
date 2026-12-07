@@ -95,7 +95,7 @@ enum SeatStatus {
 
 model Seat {
   holdExpiresAt DateTime?  @db.Timestamptz(3)
-  orderItem     OrderItem?
+  orderItems OrderItem[]
   id            String     @id @default(uuid(7)) @db.Uuid
   eventId       String     @db.Uuid
   rowLabel      String
@@ -143,13 +143,16 @@ model Order {
 }
 
 model OrderItem {
-  id         String @id @default(uuid(7)) @db.Uuid
-  orderId    String @db.Uuid
-  seatId     String @unique @db.Uuid
+  id         String  @id @default(uuid(7)) @db.Uuid
+  orderId    String  @db.Uuid
+  seatId     String  @db.Uuid
   priceCents Int
+  active     Boolean @default(true)
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
   seat  Seat  @relation(fields: [seatId], references: [id], onDelete: Cascade)
 
   @@index([orderId])
+  @@index([seatId])
+  @@unique([orderId, seatId])
 }

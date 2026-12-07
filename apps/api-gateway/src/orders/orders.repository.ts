@@ -192,8 +192,14 @@ export class OrdersRepository {
         order.items.map((item) => item.seatId),
       );
 
-      await tx.orderItem.deleteMany({
-        where: { orderId },
+      await tx.orderItem.updateMany({
+        where: {
+          orderId,
+          active: true,
+        },
+        data: {
+          active: false,
+        },
       });
 
       return tx.order.findUniqueOrThrow({
@@ -276,8 +282,14 @@ export class OrdersRepository {
         order.items.map((item) => item.seatId),
       );
 
-      await db.orderItem.deleteMany({
-        where: { orderId: order.id },
+      await db.orderItem.updateMany({
+        where: {
+          orderId: order.id,
+          active: true,
+        },
+        data: {
+          active: false,
+        },
       });
 
       expired += 1;
