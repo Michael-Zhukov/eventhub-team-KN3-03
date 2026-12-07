@@ -1,19 +1,11 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { Order } from "@eventhub/contracts";
 
 import { fetchOrder, cancelOrder } from "./orders-api";
 import { useCountdown } from "../../hooks/useCountdown";
 
-import {
-  orderKeys,
-  eventKeys,
-  seatKeys,
-} from "../../api/queryKeys";
+import { orderKeys, eventKeys, seatKeys } from "../../api/queryKeys";
 
 function OrderCountdown({ deadline }: { deadline: string }) {
   const seconds = useCountdown(deadline);
@@ -61,14 +53,12 @@ function OrderDetails({ order }: { order: Order }) {
         Статус: <strong>{order.status}</strong>
       </p>
 
-      {order.status === "PENDING" && (
-        <OrderCountdown deadline={order.holdExpiresAt} />
-      )}
+      {order.status === "PENDING" && <OrderCountdown deadline={order.holdExpiresAt} />}
 
       <h2>Місця</h2>
 
       <ul>
-        {order.items.map(item => (
+        {order.items.map((item) => (
           <li key={item.seatId}>
             Ряд {item.rowLabel}, місце {item.number}
             {" — "}
@@ -78,21 +68,19 @@ function OrderDetails({ order }: { order: Order }) {
       </ul>
 
       <h3>
-        До сплати: {(order.total.amount / 100).toFixed(2)} грн
+        {order.status === "PENDING" ? "До сплати" : "Вартість замовлення"}:{" "}
+        {(order.total.amount / 100).toFixed(2)} грн
       </h3>
 
+      {(order.status === "CANCELLED" || order.status === "EXPIRED") && <p>Оплата не потрібна.</p>}
+
       {order.status === "PENDING" && (
-        <button
-          disabled={cancel.isPending}
-          onClick={() => cancel.mutate()}
-        >
+        <button disabled={cancel.isPending} onClick={() => cancel.mutate()}>
           Скасувати замовлення
         </button>
       )}
 
-      {cancel.isError && (
-        <p role="alert">{cancel.error.message}</p>
-      )}
+      {cancel.isError && <p role="alert">{cancel.error.message}</p>}
     </>
   );
 }
@@ -114,9 +102,7 @@ export function OrderPage({ orderId }: { orderId: string }) {
 
       {query.isPending && <p>Завантаження...</p>}
 
-      {query.isError && (
-        <p role="alert">{query.error.message}</p>
-      )}
+      {query.isError && <p role="alert">{query.error.message}</p>}
 
       {query.data && <OrderDetails order={query.data} />}
     </main>
