@@ -72,3 +72,156 @@ body {
 [role="alert"] {
   color: var(--accent);
 }
+
+.button-link {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: #fff;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.button-link:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.form input,
+.form textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  font-family: inherit;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+/* Seat map */
+
+.seat-map {
+  max-width: 760px;
+  padding: 24px;
+  margin: 24px 0;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  overflow-x: auto;
+}
+
+.seat-stage {
+  padding: 12px;
+  margin-bottom: 24px;
+  text-align: center;
+  font-weight: 600;
+  background: #e5e7eb;
+  color: #374151;
+  border-radius: 6px;
+  letter-spacing: 3px;
+}
+
+.seat-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.seat-row-label {
+  flex: 0 0 24px;
+  font-weight: 600;
+}
+
+.seat {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #15803d;
+  border-radius: 6px;
+  background: #dcfce7;
+  color: #166534;
+  cursor: pointer;
+}
+
+.seat:hover:not(:disabled) {
+  background: #86efac;
+}
+
+.seat--taken {
+  background: #e5e7eb;
+  color: #9ca3af;
+  border-color: #d1d5db;
+  cursor: not-allowed;
+}
+
+.seat--selected,
+.seat--selected:hover:not(:disabled) {
+  background: #2563eb;
+  color: #fff;
+  border-color: #1d4ed8;
+}
+
+.seat--conflict {
+  background: #fee2e2;
+  color: #dc2626;
+  border-color: #dc2626;
+}
+
+.seat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 24px;
+  font-size: 14px;
+}
+
+/* Orders */
+
+.order-summary {
+  max-width: 760px;
+  padding: 20px;
+  margin: 24px 0;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+}
+
+.order-timer {
+  display: inline-block;
+  padding: 12px 20px;
+  border-radius: 8px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.orders-list {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.order-card {
+  padding: 20px;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+}
+
+.order-card h2 {
+  margin-top: 0;
+}
+
+.order-card p {
+  margin: 8px 0;
+}

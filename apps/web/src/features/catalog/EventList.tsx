@@ -28,14 +28,16 @@ export function EventList() {
 
   return (
     <ul className="event-list">
-    {events.map((e) => (
-      <li key={e.id}>
-      <strong>{e.title}</strong> — {e.venue.city},{" "}
-      {new Date(e.startsAt).toLocaleString("uk-UA")}
-      {" · від "}
-      {(e.minPrice.amount / 100).toFixed(2)} грн
-      </li>
-    ))}
+      {events.map((e) => (
+        <li key={e.id}>
+          <strong>
+            <a href={`/events/${e.id}`}>{e.title}</a>
+          </strong>
+          {new Date(e.startsAt).toLocaleString("uk-UA")}
+          {" · від "}
+          {(e.minPrice.amount / 100).toFixed(2)} грн
+        </li>
+      ))}
     </ul>
   );
 }
